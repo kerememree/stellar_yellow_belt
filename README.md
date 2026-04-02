@@ -150,8 +150,8 @@ stellar contract deploy --wasm target\wasm32v1-none\release\yellow_belt_poll.was
 Replace the placeholders below before submitting:
 
 - `Live demo link:` TODO
-- `Deployed contract address:` TODO
-- `Contract call transaction hash:` TODO
+- `Deployed contract address:` CAESJO4OW7Y57JR2Z4RHP4CXVYTKCYTDNEZ465DNXZW4UUASNQLWJXZZ
+- `Contract call transaction hash:` 5e79446a6915015286c7aceab6a194b2805922f5055db2d215a7b8f1b4d9727e
 
 ## Screenshots
 

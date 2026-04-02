@@ -180,6 +180,42 @@ export async function submitVote(options: {
 export async function fetchRecentEvents(): Promise<ContractEventFeedItem[]> {
   requireContractId();
 
+  const latestLedgerResponse = await fetch(RPC_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: "yellow-belt-latest-ledger",
+      method: "getLatestLedger",
+    }),
+  });
+
+  const latestLedgerPayload = (await latestLedgerResponse.json()) as {
+    result?: {
+      sequence?: number;
+    };
+    error?: {
+      message?: string;
+    };
+  };
+
+  if (latestLedgerPayload.error) {
+    throw new Error(
+      latestLedgerPayload.error.message ||
+        "Could not read the latest ledger from Soroban RPC.",
+    );
+  }
+
+  const latestLedger = latestLedgerPayload.result?.sequence;
+
+  if (!latestLedger) {
+    throw new Error("Soroban RPC did not return the latest ledger sequence.");
+  }
+
+  const startLedger = Math.max(1, latestLedger - 2000);
+
   const response = await fetch(RPC_URL, {
     method: "POST",
     headers: {
@@ -190,7 +226,7 @@ export async function fetchRecentEvents(): Promise<ContractEventFeedItem[]> {
       id: "yellow-belt-events",
       method: "getEvents",
       params: {
-        startLedger: 1,
+        startLedger,
         filters: [
           {
             type: "contract",
@@ -215,7 +251,16 @@ export async function fetchRecentEvents(): Promise<ContractEventFeedItem[]> {
         ledgerClosedAt?: string;
       }>;
     };
+    error?: {
+      message?: string;
+    };
   };
+
+  if (payload.error) {
+    throw new Error(
+      payload.error.message || "Could not load contract events from Soroban RPC.",
+    );
+  }
 
   const events = payload.result?.events ?? [];
 
@@ -235,7 +280,11 @@ export async function fetchRecentEvents(): Promise<ContractEventFeedItem[]> {
         txHash: event.txHash,
         topics: decodedTopics,
         option:
-          typeof normalized.option === "string" ? normalized.option : undefined,
+          typeof normalized.option === "string"
+            ? normalized.option
+            : typeof decodedTopics[2] === "string"
+              ? decodedTopics[2]
+              : undefined,
         total:
           typeof normalized.total === "number" ? normalized.total : undefined,
         closedAt: event.ledgerClosedAt,

@@ -1,10 +1,8 @@
 #![no_std]
 
-use soroban_sdk::{
-    contract, contractevent, contractimpl, contracttype, symbol_short, Address, Env, Symbol,
-};
+use soroban_sdk::{contract, contractimpl, contracttype, symbol_short, Address, Env, Symbol};
 
-const FREIGHTER: Symbol = symbol_short!("freight");
+const FREIGHTER: Symbol = symbol_short!("freighter");
 const XBULL: Symbol = symbol_short!("xbull");
 
 #[contracttype]
@@ -12,8 +10,8 @@ pub enum DataKey {
     Count(Symbol),
 }
 
-#[contractevent(topics = ["poll", "vote"], data_format = "single-value")]
-pub struct VoteCast {
+#[contracttype]
+pub struct VoteEvent {
     pub option: Symbol,
     pub total: u32,
     pub voter: Address,
@@ -35,12 +33,14 @@ impl YellowBeltPollContract {
         let next_total = env.storage().instance().get::<_, u32>(&key).unwrap_or(0) + 1;
 
         env.storage().instance().set(&key, &next_total);
-        VoteCast {
-            option,
-            total: next_total,
-            voter,
-        }
-        .publish(&env);
+        env.events().publish(
+            (symbol_short!("poll"), symbol_short!("vote"), option.clone()),
+            VoteEvent {
+                option,
+                total: next_total,
+                voter,
+            },
+        );
 
         next_total
     }
